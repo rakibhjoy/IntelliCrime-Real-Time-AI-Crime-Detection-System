@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+
+{% block title %}Analytics{% endblock %}
+
+{% block content %}
+<div data-aos="fade-up">
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-white">📈 Analytics & Reports</h1>
+        <p class="text-sm text-gray-500 mt-1">Crime detection statistics and performance metrics</p>
+    </div>
+
+    <!-- Charts Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <!-- Daily Crime Count -->
+        <div class="glass-card p-5" data-aos="fade-right">
+            <h3 class="text-white font-semibold mb-4">📊 Daily Crime Count (Last 30 Days)</h3>
+            <div class="h-72">
+                <canvas id="dailyChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Crime Type Distribution -->
+        <div class="glass-card p-5" data-aos="fade-left">
+            <h3 class="text-white font-semibold mb-4">🎯 Crime Type Distribution</h3>
+            <div class="h-72 flex items-center justify-center">
+                <canvas id="typeChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Severity Distribution -->
+        <div class="glass-card p-5" data-aos="fade-right" data-aos-delay="100">
+            <h3 class="text-white font-semibold mb-4">⚡ Severity Distribution</h3>
+            <div class="h-72 flex items-center justify-center">
+                <canvas id="severityChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Performance Metrics -->
+        <div class="glass-card p-5" data-aos="fade-left" data-aos-delay="100">
+            <h3 class="text-white font-semibold mb-4">🧠 Detection Performance</h3>
+            <div class="space-y-4">
+                <!-- FPS -->
+                <div>
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-gray-400">FPS (Frames per Second)</span>
+                        <span id="metric-fps" class="text-cyber-green font-medium">--</span>
+                    </div>
+                    <div class="h-2 bg-dark-700 rounded-full overflow-hidden">
+                        <div id="metric-fps-bar" class="h-full bg-gradient-to-r from-cyber-green to-cyber-blue rounded-full transition-all duration-1000" style="width: 0%"></div>
+                    </div>
+                </div>
+                <!-- Latency -->
+                <div>
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-gray-400">Detection Latency</span>
+                        <span id="metric-latency" class="text-cyber-blue font-medium">-- ms</span>
+                    </div>
+                    <div class="h-2 bg-dark-700 rounded-full overflow-hidden">
+                        <div id="metric-latency-bar" class="h-full bg-gradient-to-r from-cyber-blue to-cyber-yellow rounded-full transition-all duration-1000" style="width: 0%"></div>
+                    </div>
+                </div>
+                <!-- Precision -->
+                <div>
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-gray-400">Precision</span>
+                        <span id="metric-precision" class="text-cyber-yellow font-medium">--%</span>
+                    </div>
+                    <div class="h-2 bg-dark-700 rounded-full overflow-hidden">
+                        <div id="metric-precision-bar" class="h-full bg-gradient-to-r from-cyber-yellow to-cyber-orange rounded-full transition-all duration-1000" style="width: 0%"></div>
+                    </div>
+                </div>
+                <!-- Recall -->
+                <div>
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-gray-400">Recall</span>
+                        <span id="metric-recall" class="text-cyber-orange font-medium">--%</span>
+                    </div>
+                    <div class="h-2 bg-dark-700 rounded-full overflow-hidden">
+                        <div id="metric-recall-bar" class="h-full bg-gradient-to-r from-cyber-orange to-cyber-red rounded-full transition-all duration-1000" style="width: 0%"></div>
+                    </div>
+                </div>
+                <!-- F1 -->
+                <div>
+                    <div class="flex justify-between text-sm mb-1">
+                        <span class="text-gray-400">F1 Score</span>
+                        <span id="metric-f1" class="text-cyber-red font-medium">--%</span>
+                    </div>
+                    <div class="h-2 bg-dark-700 rounded-full overflow-hidden">
+                        <div id="metric-f1-bar" class="h-full bg-gradient-to-r from-cyber-red to-purple-500 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                    </div>
+                </div>
+                <!-- Model Info -->
+                <div class="pt-2 border-t border-gray-800/50 flex items-center justify-between">
+                    <span class="text-xs text-gray-500">Model</span>
+                    <span id="metric-model" class="text-xs text-cyber-blue font-mono">yolov8n</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Chart colors
+    const chartColors = ['#00d4ff', '#00ff88', '#ffcc00', '#ff9500', '#ff2d55', '#af52de', '#5856d6', '#ff6b6b'];
+    const severityColors = { critical: '#ff2d55', high: '#ff9500', medium: '#ffcc00', low: '#00d4ff' };
+
+    // Initialize charts with data from Django
+    const dailyData = {{ daily_counts|safe }};
+    const typeData = {{ type_distribution|safe }};
+    const severityData = {{ severity_distribution|safe }};
+
+    // Daily Chart
+    new Chart(document.getElementById('dailyChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: dailyData.map(d => {
+                const date = new Date(d.date);
+                return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            }),
+            datasets: [{
+                label: 'Incidents',
+                data: dailyData.map(d => d.count),
+                backgroundColor: 'rgba(0, 212, 255, 0.3)',
+                borderColor: '#00d4ff',
+                borderWidth: 1,
+                borderRadius: 6,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: '#666', font: { size: 10 } } },
+                y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: '#666', stepSize: 1 } }
+            }
+        }
+    });
+
+    // Type Distribution Pie
+    new Chart(document.getElementById('typeChart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: typeData.map(d => d.incident_type.replace('_', ' ')),
+            datasets: [{
+                data: typeData.map(d => d.count),
+                backgroundColor: chartColors.slice(0, typeData.length),
+                borderWidth: 0,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: { color: '#999', padding: 12, font: { size: 11 } }
+                }
+            },
+            cutout: '60%',
+        }
+    });
+
+    // Severity Distribution
+    new Chart(document.getElementById('severityChart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: severityData.map(d => d.severity.charAt(0).toUpperCase() + d.severity.slice(1)),
+            datasets: [{
+                data: severityData.map(d => d.count),
+                backgroundColor: severityData.map(d => severityColors[d.severity] || '#666'),
+                borderWidth: 0,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right',
+                    labels: { color: '#999', padding: 12, font: { size: 11 } }
+                }
+            },
+            cutout: '60%',
+        }
+    });
+
+    // Load performance metrics
+    function loadMetrics() {
+        fetch('/api/metrics/')
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('metric-fps').textContent = data.fps.toFixed(1);
+                document.getElementById('metric-fps-bar').style.width = `${Math.min(data.fps / 30 * 100, 100)}%`;
+
+                document.getElementById('metric-latency').textContent = `${data.latency_ms.toFixed(0)} ms`;
+                document.getElementById('metric-latency-bar').style.width = `${Math.min((500 - data.latency_ms) / 5, 100)}%`;
+
+                document.getElementById('metric-precision').textContent = `${(data.precision * 100).toFixed(1)}%`;
+                document.getElementById('metric-precision-bar').style.width = `${data.precision * 100}%`;
+
+                document.getElementById('metric-recall').textContent = `${(data.recall * 100).toFixed(1)}%`;
+                document.getElementById('metric-recall-bar').style.width = `${data.recall * 100}%`;
+
+                document.getElementById('metric-f1').textContent = `${(data.f1_score * 100).toFixed(1)}%`;
+                document.getElementById('metric-f1-bar').style.width = `${data.f1_score * 100}%`;
+
+                document.getElementById('metric-model').textContent = data.model;
+            })
+            .catch(() => {});
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadMetrics();
+        setInterval(loadMetrics, 10000);
+    });
+</script>
+{% endblock %}

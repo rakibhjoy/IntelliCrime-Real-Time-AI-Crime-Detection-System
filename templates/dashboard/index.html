@@ -1,0 +1,312 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Stats Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6" data-aos="fade-up">
+    <!-- Total Incidents -->
+    <div class="glass-card p-5">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-gray-500 text-xs uppercase tracking-wider">Total Incidents</p>
+                <p id="stat-total" class="text-3xl font-bold text-white mt-1">{{ total_incidents }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-cyber-blue/10 flex items-center justify-center text-2xl">📊</div>
+        </div>
+    </div>
+
+    <!-- Today -->
+    <div class="glass-card p-5">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-gray-500 text-xs uppercase tracking-wider">Today</p>
+                <p id="stat-today" class="text-3xl font-bold text-cyber-green mt-1">{{ today_incidents }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-cyber-green/10 flex items-center justify-center text-2xl">📅</div>
+        </div>
+    </div>
+
+    <!-- Critical Alerts -->
+    <div class="glass-card p-5">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-gray-500 text-xs uppercase tracking-wider">Critical Alerts</p>
+                <p id="stat-critical" class="text-3xl font-bold text-cyber-red mt-1">{{ critical_count }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-cyber-red/10 flex items-center justify-center text-2xl">🚨</div>
+        </div>
+    </div>
+
+    <!-- This Week -->
+    <div class="glass-card p-5">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-gray-500 text-xs uppercase tracking-wider">This Week</p>
+                <p id="stat-weekly" class="text-3xl font-bold text-cyber-yellow mt-1">{{ weekly_incidents }}</p>
+            </div>
+            <div class="w-12 h-12 rounded-xl bg-cyber-yellow/10 flex items-center justify-center text-2xl">📈</div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Grid: Camera + Alerts -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+    <!-- Live Camera Feed -->
+    <div class="lg:col-span-2" data-aos="fade-right">
+        <div class="glass-card overflow-hidden">
+            <div class="flex items-center justify-between p-4 border-b border-gray-800/50">
+                <div class="flex items-center space-x-3">
+                    <h2 class="text-lg font-semibold text-white">🎥 Live Camera Feed</h2>
+                    <span id="camera-status" class="flex items-center space-x-1">
+                        <span class="status-dot status-offline" id="status-dot"></span>
+                        <span class="text-xs text-gray-500" id="status-text">Offline</span>
+                    </span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span id="fps-display" class="text-xs text-gray-500">FPS: --</span>
+                    <button id="btn-start" onclick="startCamera()"
+                            class="px-4 py-1.5 bg-cyber-green/20 text-cyber-green text-xs font-medium rounded-lg hover:bg-cyber-green/30 transition">
+                        ▶ Start
+                    </button>
+                    <button id="btn-stop" onclick="stopCamera()"
+                            class="px-4 py-1.5 bg-cyber-red/20 text-cyber-red text-xs font-medium rounded-lg hover:bg-cyber-red/30 transition hidden">
+                        ⏹ Stop
+                    </button>
+                    <button id="btn-toggle" onclick="toggleDetection()"
+                            class="px-4 py-1.5 bg-cyber-blue/20 text-cyber-blue text-xs font-medium rounded-lg hover:bg-cyber-blue/30 transition hidden">
+                        🧠 Toggle AI
+                    </button>
+                </div>
+            </div>
+            <div class="relative bg-dark-900 aspect-video">
+                <!-- Camera placeholder -->
+                <div id="camera-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-gray-600">
+                    <span class="text-6xl mb-4">📹</span>
+                    <p class="text-lg font-medium">Camera Offline</p>
+                    <p class="text-sm text-gray-700 mt-1">Click "Start" to begin</p>
+                </div>
+                <!-- Loading spinner -->
+                <div id="camera-loading" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 hidden">
+                    <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-cyber-blue mb-4"></div>
+                    <p class="text-sm">Starting camera stream...</p>
+                </div>
+                <!-- Camera feed (populated by JS polling) -->
+                <img id="camera-feed" src="" alt="Live Feed"
+                     class="hidden w-full h-full object-contain camera-feed">
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Panel -->
+    <div data-aos="fade-left">
+        <div class="glass-card h-full flex flex-col">
+            <div class="flex items-center justify-between p-4 border-b border-gray-800/50">
+                <h2 class="text-lg font-semibold text-white">🚨 Crime Alerts</h2>
+                <span id="active-alert-count" class="text-xs bg-cyber-red/20 text-cyber-red px-2 py-1 rounded-full">0 active</span>
+            </div>
+            <div id="alert-list" class="flex-1 overflow-y-auto p-4 space-y-3 max-h-[500px]">
+                <div class="text-center text-gray-600 py-8">
+                    <span class="text-4xl">✅</span>
+                    <p class="mt-2 text-sm">No active alerts</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Incidents + Quick Charts -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Recent Incidents -->
+    <div data-aos="fade-up" data-aos-delay="100">
+        <div class="glass-card">
+            <div class="flex items-center justify-between p-4 border-b border-gray-800/50">
+                <h2 class="text-lg font-semibold text-white">📋 Recent Incidents</h2>
+                <a href="{% url 'dashboard:incidents' %}" class="text-xs text-cyber-blue hover:underline">View All →</a>
+            </div>
+            <div id="incidents-list" class="divide-y divide-gray-800/50">
+                {% for inc in recent_incidents %}
+                <div class="p-4 hover:bg-dark-600/30 transition flex items-center space-x-4">
+                    {% if inc.image %}
+                    <img src="{{ inc.image.url }}" alt="" class="w-12 h-12 rounded-lg object-cover border border-gray-700">
+                    {% else %}
+                    <div class="w-12 h-12 rounded-lg bg-dark-600 flex items-center justify-center text-lg">
+                        {% if inc.severity == 'critical' %}🔴{% elif inc.severity == 'high' %}🟠{% elif inc.severity == 'medium' %}🟡{% else %}🔵{% endif %}
+                    </div>
+                    {% endif %}
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-white truncate">{{ inc.get_incident_type_display }}</p>
+                        <p class="text-xs text-gray-500">{{ inc.timestamp|timesince }} ago · {{ inc.confidence_percent }}%</p>
+                    </div>
+                    <span class="text-xs px-2 py-1 rounded-full
+                        {% if inc.severity == 'critical' %}bg-red-900/50 text-red-400
+                        {% elif inc.severity == 'high' %}bg-orange-900/50 text-orange-400
+                        {% elif inc.severity == 'medium' %}bg-yellow-900/50 text-yellow-400
+                        {% else %}bg-blue-900/50 text-blue-400{% endif %}">
+                        {{ inc.severity }}
+                    </span>
+                </div>
+                {% empty %}
+                <div class="p-8 text-center text-gray-600">
+                    <span class="text-4xl">📭</span>
+                    <p class="mt-2 text-sm">No incidents recorded yet</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Chart -->
+    <div data-aos="fade-up" data-aos-delay="200">
+        <div class="glass-card p-4">
+            <h2 class="text-lg font-semibold text-white mb-4">📈 Weekly Trend</h2>
+            <div class="h-64">
+                <canvas id="weeklyChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const csrfToken = '{{ csrf_token }}';
+    const SNAPSHOT_URL = '{% url "dashboard:camera_snapshot" %}';
+    let pollTimer = null;
+    let polling = false;
+
+    /* ── Snapshot polling: fetch a new JPEG every ~100ms ──────────── */
+    function pollSnapshot() {
+        if (!polling) return;
+        var feed = document.getElementById('camera-feed');
+        if (!feed) return;
+
+        var img = new Image();
+        img.onload = function() {
+            feed.src = img.src;
+            feed.classList.remove('hidden');
+            document.getElementById('camera-placeholder').classList.add('hidden');
+            document.getElementById('camera-loading').classList.add('hidden');
+            if (polling) {
+                pollTimer = setTimeout(pollSnapshot, 100);
+            }
+        };
+        img.onerror = function() {
+            // Server might be busy, retry after a short pause
+            if (polling) {
+                pollTimer = setTimeout(pollSnapshot, 500);
+            }
+        };
+        img.src = SNAPSHOT_URL + '?t=' + Date.now();
+    }
+
+    function startPolling() {
+        polling = true;
+        pollSnapshot();
+    }
+
+    function stopPolling() {
+        polling = false;
+        if (pollTimer) {
+            clearTimeout(pollTimer);
+            pollTimer = null;
+        }
+    }
+
+    /* ── Camera controls ─────────────────────────────────────────── */
+    function startCamera() {
+        var btnStart = document.getElementById('btn-start');
+        btnStart.disabled = true;
+        btnStart.textContent = '⏳ Starting...';
+
+        document.getElementById('camera-placeholder').classList.add('hidden');
+        document.getElementById('camera-loading').classList.remove('hidden');
+
+        var formData = new FormData();
+        formData.append('device_index', '0');
+
+        fetch('{% url "dashboard:start_camera" %}', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrfToken },
+            body: formData,
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.status === 'ok') {
+                IntelliCrime.cameraActive = true;
+
+                // Start polling for snapshots
+                startPolling();
+
+                document.getElementById('btn-start').classList.add('hidden');
+                document.getElementById('btn-stop').classList.remove('hidden');
+                document.getElementById('btn-toggle').classList.remove('hidden');
+                document.getElementById('btn-toggle').textContent = '🧠 AI: ON';
+                document.getElementById('btn-toggle').className = 'px-4 py-1.5 bg-cyber-green/20 text-cyber-green text-xs font-medium rounded-lg hover:bg-cyber-green/30 transition';
+                document.getElementById('status-dot').className = 'status-dot status-online';
+                document.getElementById('status-text').textContent = 'Online';
+                document.getElementById('status-text').className = 'text-xs text-cyber-green';
+                showToast('Camera started successfully', 'success');
+            } else {
+                document.getElementById('camera-loading').classList.add('hidden');
+                document.getElementById('camera-placeholder').classList.remove('hidden');
+                showToast('Failed: ' + (data.message || 'Unknown error'), 'error');
+            }
+        })
+        .catch(function(err) {
+            document.getElementById('camera-loading').classList.add('hidden');
+            document.getElementById('camera-placeholder').classList.remove('hidden');
+            showToast('Network error: ' + err, 'error');
+        })
+        .finally(function() {
+            btnStart.disabled = false;
+            btnStart.textContent = '▶ Start';
+        });
+    }
+
+    function stopCamera() {
+        stopPolling();
+
+        fetch('{% url "dashboard:stop_camera" %}', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrfToken },
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            IntelliCrime.cameraActive = false;
+
+            var feed = document.getElementById('camera-feed');
+            feed.src = '';
+            feed.classList.add('hidden');
+            document.getElementById('camera-placeholder').classList.remove('hidden');
+            document.getElementById('camera-loading').classList.add('hidden');
+            document.getElementById('btn-start').classList.remove('hidden');
+            document.getElementById('btn-stop').classList.add('hidden');
+            document.getElementById('btn-toggle').classList.add('hidden');
+            document.getElementById('status-dot').className = 'status-dot status-offline';
+            document.getElementById('status-text').textContent = 'Offline';
+            document.getElementById('status-text').className = 'text-xs text-gray-500';
+            showToast('Camera stopped', 'info');
+        });
+    }
+
+    function toggleDetection() {
+        fetch('{% url "dashboard:toggle_detection" %}', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': csrfToken },
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            var btn = document.getElementById('btn-toggle');
+            if (data.detection_active) {
+                btn.textContent = '🧠 AI: ON';
+                btn.className = 'px-4 py-1.5 bg-cyber-green/20 text-cyber-green text-xs font-medium rounded-lg hover:bg-cyber-green/30 transition';
+            } else {
+                btn.textContent = '🧠 AI: OFF';
+                btn.className = 'px-4 py-1.5 bg-cyber-red/20 text-cyber-red text-xs font-medium rounded-lg hover:bg-cyber-red/30 transition';
+            }
+        });
+    }
+</script>
+{% endblock %}

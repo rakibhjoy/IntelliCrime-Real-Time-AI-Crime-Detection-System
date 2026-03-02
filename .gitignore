@@ -1,0 +1,23 @@
+# IntelliCrime
+*.pyc
+__pycache__/
+*.py[cod]
+*$py.class
+db.sqlite3
+db.sqlite3-journal
+*.log
+media/evidence/images/*.jpg
+media/evidence/images/*.png
+media/evidence/videos/*.mp4
+media/evidence/videos/*.avi
+staticfiles/
+.env
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.eggs/
+*.pt
+*.onnx
+runs/

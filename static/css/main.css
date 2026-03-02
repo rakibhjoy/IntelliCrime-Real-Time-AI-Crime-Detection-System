@@ -1,0 +1,69 @@
+/* IntelliCrime - Custom CSS */
+
+/* Keep this file for any custom styles that can't be done in Tailwind */
+
+/* Neon text glow */
+.neon-text {
+    text-shadow: 0 0 10px rgba(0, 212, 255, 0.5),
+                 0 0 20px rgba(0, 212, 255, 0.3);
+}
+
+.neon-red {
+    text-shadow: 0 0 10px rgba(255, 45, 85, 0.5),
+                 0 0 20px rgba(255, 45, 85, 0.3);
+}
+
+/* Gradient border effect */
+.gradient-border {
+    position: relative;
+}
+.gradient-border::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg, #00d4ff, #ff2d55);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    -webkit-mask-composite: xor;
+    pointer-events: none;
+}
+
+/* Loading spinner */
+.spinner {
+    width: 40px;
+    height: 40px;
+    border: 3px solid rgba(0, 212, 255, 0.1);
+    border-top: 3px solid #00d4ff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Smooth scroll */
+html {
+    scroll-behavior: smooth;
+}
+
+/* Table hover effect */
+.table-row-hover {
+    transition: background-color 0.2s ease;
+}
+.table-row-hover:hover {
+    background-color: rgba(35, 35, 47, 0.5);
+}
+
+/* Pulse animation for online status */
+@keyframes statusPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.4); }
+    50% { box-shadow: 0 0 0 6px rgba(0, 255, 136, 0); }
+}
+
+.status-online {
+    animation: statusPulse 2s ease-in-out infinite;
+}
